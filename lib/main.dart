@@ -100,6 +100,7 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
   static const _menuOpenDashboard = 'open_dashboard';
   static const _menuManualUpdate = 'manual_update';
   static const _menuExit = 'exit';
+  static const _linuxWindowChannel = MethodChannel('nebula_ddns/window');
 
   bool get _supportsSystemTray =>
       !kIsWeb &&
@@ -135,6 +136,9 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
           ],
         ),
       );
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        await _linuxWindowChannel.invokeMethod<void>('enableCloseToTray');
+      }
     } catch (error, stackTrace) {
       developer.log(
         'System tray initialization failed.',
@@ -150,14 +154,14 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
 
   @override
   void onTrayIconMouseUp() {
-    _showDashboard();
+    unawaited(_showDashboard());
   }
 
   @override
   void onTrayMenuItemClick(MenuItem menuItem) {
     switch (menuItem.key) {
       case _menuOpenDashboard:
-        _showDashboard();
+        unawaited(_showDashboard());
       case _menuManualUpdate:
         unawaited(_handleManualUpdate());
       case _menuExit:
@@ -165,9 +169,33 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
     }
   }
 
-  void _showDashboard() {
+  Future<void> _showDashboard() async {
     if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    try {
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        await _linuxWindowChannel.invokeMethod<void>('show');
+      }
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (error, stackTrace) {
+      _reportWindowCommandFailure('restore', error, stackTrace);
+    }
+  }
+
+  void _reportWindowCommandFailure(
+    String command,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    developer.log(
+      'Linux window $command failed.',
+      name: 'NebulaDDNS',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    if (mounted) {
+      ref.read(ddnsLogsProvider.notifier).add('窗口操作失败：$error');
+    }
   }
 
   Future<void> _handleManualUpdate() async {
@@ -193,6 +221,14 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
       await ref.read(ddnsManagerProvider.notifier).stopService();
     }
     await trayManager.destroy();
+    if (defaultTargetPlatform == TargetPlatform.linux) {
+      try {
+        await _linuxWindowChannel.invokeMethod<void>('exit');
+      } catch (error, stackTrace) {
+        _reportWindowCommandFailure('exit', error, stackTrace);
+      }
+      return;
+    }
     await SystemNavigator.pop();
   }
 

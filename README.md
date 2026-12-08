@@ -131,7 +131,7 @@ schtasks /Query /TN NebulaDDNSClient
 systemctl --user status nebula-ddns.service
 ```
 
-桌面会话需支持 systemd user services；程序路径变更后应重新注册。
+桌面会话需支持 systemd user services；程序路径变更后应重新注册。关闭窗口会将程序隐藏到系统托盘；在托盘菜单中选择“打开 Nebula DDNS”可重新显示窗口，选择“退出”才会结束进程。
 
 #### macOS
 
