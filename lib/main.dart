@@ -119,7 +119,11 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
   Future<void> _initializeTray() async {
     try {
       await trayManager.setIcon(_trayIconPath);
-      await trayManager.setToolTip('Nebula DDNS');
+      if (defaultTargetPlatform == TargetPlatform.linux) {
+        await trayManager.setTitle('Nebula DDNS');
+      } else {
+        await trayManager.setToolTip('Nebula DDNS');
+      }
       await trayManager.setContextMenu(
         Menu(
           items: [
