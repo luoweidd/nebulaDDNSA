@@ -101,6 +101,7 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
   static const _menuManualUpdate = 'manual_update';
   static const _menuExit = 'exit';
   static const _linuxWindowChannel = MethodChannel('nebula_ddns/window');
+  final _navigatorKey = GlobalKey<NavigatorState>();
 
   bool get _supportsSystemTray =>
       !kIsWeb &&
@@ -175,11 +176,22 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
       if (defaultTargetPlatform == TargetPlatform.linux) {
         await _linuxWindowChannel.invokeMethod<void>('show');
       }
-      if (!mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (error, stackTrace) {
-      _reportWindowCommandFailure('restore', error, stackTrace);
+      _reportWindowCommandFailure('restore window', error, stackTrace);
+      return;
     }
+
+    if (!mounted) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) {
+      _reportWindowCommandFailure(
+        'restore navigation',
+        StateError('The app navigator is not ready.'),
+        StackTrace.current,
+      );
+      return;
+    }
+    navigator.popUntil((route) => route.isFirst);
   }
 
   void _reportWindowCommandFailure(
@@ -235,6 +247,7 @@ class _MyAppState extends ConsumerState<MyApp> with TrayListener {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Nebula DDNS Client',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
