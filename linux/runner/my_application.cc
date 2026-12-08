@@ -30,7 +30,8 @@ static gboolean window_delete_event_cb(GtkWidget* widget,
     return FALSE;
   }
 
-  gtk_widget_hide(widget);
+  gtk_window_set_skip_taskbar_hint(GTK_WINDOW(widget), TRUE);
+  gtk_window_iconify(GTK_WINDOW(widget));
   return TRUE;
 }
 
@@ -46,9 +47,10 @@ static void window_method_call_cb(FlMethodChannel*,
   const gchar* method = fl_method_call_get_name(method_call);
 
   if (g_strcmp0(method, "show") == 0) {
-    gtk_widget_show_all(GTK_WIDGET(self->window));
+    gtk_window_set_skip_taskbar_hint(self->window, FALSE);
     gtk_window_deiconify(self->window);
     gtk_window_present(self->window);
+    gtk_widget_queue_draw(GTK_WIDGET(self->window));
     fl_method_call_respond_success(method_call, nullptr, nullptr);
   } else if (g_strcmp0(method, "enableCloseToTray") == 0) {
     self->tray_enabled = TRUE;
